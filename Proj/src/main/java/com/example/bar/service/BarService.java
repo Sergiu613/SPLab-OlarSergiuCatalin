@@ -46,7 +46,7 @@ public class BarService {
     }
 
     @Transactional
-    public void deleteNode(Long id) {
+    public BarComponent deleteNode(Long id) {
         BarComponent node = nodesRepository.findById(id)
                 .orElseThrow(() -> new NodeNotFoundException(id));
         CompositeComponent parent = node.getParent();
@@ -55,5 +55,6 @@ public class BarService {
         } else {
             nodesRepository.deleteById(id);
         }
+        return node;
     }
 }
