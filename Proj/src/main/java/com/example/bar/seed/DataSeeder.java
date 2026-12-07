@@ -32,6 +32,7 @@ public class DataSeeder implements CommandLineRunner {
                 .step("Zdrobeste 8 frunze de menta cu siropul", 30)
                 .step("Adauga sucul de lime si romul", 15)
                 .step("Umple paharul cu gheata si apa minerala", 20)
+                .image("/images/mojito.svg")
                 .build());
         classics.add(CocktailBuilder.cocktail("Negroni")
                 .sellingPrice(38)
@@ -41,6 +42,7 @@ public class DataSeeder implements CommandLineRunner {
                 .step("Toarna ingredientele peste gheata", 15)
                 .step("Amesteca 20 de secunde", 20)
                 .step("Decoreaza cu coaja de portocala", 10)
+                .image("/images/negroni.svg")
                 .build());
         classics.add(CocktailBuilder.cocktail("Margarita")
                 .sellingPrice(35)
@@ -49,6 +51,7 @@ public class DataSeeder implements CommandLineRunner {
                 .ingredient("Suc de lime", 25, 0, 40)
                 .step("Agita ingredientele cu gheata", 20)
                 .step("Strecoara in pahar cu margine de sare", 15)
+                .image("/images/margarita.svg")
                 .build());
 
         Menu noAlcohol = new Menu("Fara alcool");
@@ -59,6 +62,7 @@ public class DataSeeder implements CommandLineRunner {
                 .ingredient("Apa minerala", 150, 0, 5)
                 .step("Zdrobeste 8 frunze de menta cu siropul", 30)
                 .step("Adauga gheata, lime si apa minerala", 20)
+                .image("/images/virgin-mojito.svg")
                 .build());
 
         Bar bar = new Bar("Distilerie", "Str. Lalelelor 12, Timisoara");
