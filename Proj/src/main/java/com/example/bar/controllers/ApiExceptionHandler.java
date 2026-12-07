@@ -1,5 +1,6 @@
 package com.example.bar.controllers;
 
+import com.example.bar.image.ImageNotAvailableException;
 import com.example.bar.model.InvalidChildException;
 import com.example.bar.service.NodeNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -17,8 +18,8 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
     }
 
-    @ExceptionHandler(NodeNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleNotFound(NodeNotFoundException e) {
+    @ExceptionHandler({NodeNotFoundException.class, ImageNotAvailableException.class})
+    public ResponseEntity<Map<String, String>> handleNotFound(RuntimeException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
     }
 }
