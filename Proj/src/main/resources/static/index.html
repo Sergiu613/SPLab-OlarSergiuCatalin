@@ -50,12 +50,17 @@
         .image-box { margin-top: 12px; }
         .image-box img { max-width: 200px; border-radius: 6px; border: 1px solid #ece5dd; }
         .right { display: grid; gap: 20px; align-content: start; }
+        .live { font-size: 12px; color: #c9bfb5; margin-right: 10px; }
+        .live.on { color: #9fd49a; }
     </style>
 </head>
 <body>
 <header>
     <h1>Distilerie - manager de bar si cocktailuri</h1>
-    <button class="primary" id="new-bar">+ Bar nou</button>
+    <div class="row">
+        <span id="live" class="live">● deconectat</span>
+        <button class="primary" id="new-bar">+ Bar nou</button>
+    </div>
 </header>
 <main>
     <section>
@@ -327,12 +332,34 @@
         select.addEventListener("change", () => loadSummary());
     }
 
+    function listenForChanges() {
+        const live = document.getElementById("live");
+        const source = new EventSource("/api/events");
+        source.addEventListener("open", () => {
+            live.textContent = "● live";
+            live.className = "live on";
+        });
+        source.addEventListener("error", () => {
+            live.textContent = "● deconectat";
+            live.className = "live";
+        });
+        source.addEventListener("bar-changed", async () => {
+            try {
+                await loadTree();
+                await loadSummary();
+            } catch (err) {
+                showMessage(err.message, "error");
+            }
+        });
+    }
+
     document.getElementById("new-bar").addEventListener("click", () => showAddForm(null));
 
     (async () => {
         try {
             await loadPricing();
             await loadTree(true);
+            listenForChanges();
         } catch (err) {
             showMessage("Serverul nu raspunde: " + err.message, "error");
         }
