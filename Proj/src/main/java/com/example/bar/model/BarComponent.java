@@ -1,6 +1,7 @@
 package com.example.bar.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.*;
@@ -19,6 +20,7 @@ import lombok.Setter;
         @JsonSubTypes.Type(value = PreparationStep.class, name = "step"),
         @JsonSubTypes.Type(value = CocktailImage.class, name = "image")
 })
+@JsonPropertyOrder({"id", "name"})
 @Getter
 @Setter
 @NoArgsConstructor
