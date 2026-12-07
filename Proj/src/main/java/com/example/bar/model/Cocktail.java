@@ -1,5 +1,6 @@
 package com.example.bar.model;
 
+import com.example.bar.visitor.BarVisitor;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import jakarta.persistence.Entity;
 import lombok.Getter;
@@ -26,5 +27,11 @@ public class Cocktail extends CompositeComponent {
             return getChildren().stream().noneMatch(CocktailImage.class::isInstance);
         }
         return child instanceof Ingredient || child instanceof PreparationStep;
+    }
+
+    @Override
+    public void accept(BarVisitor visitor) {
+        visitor.visitCocktail(this);
+        acceptChildren(visitor);
     }
 }

@@ -1,5 +1,6 @@
 package com.example.bar.model;
 
+import com.example.bar.visitor.BarVisitor;
 import jakarta.persistence.Entity;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,5 +16,10 @@ public class CocktailImage extends BarComponent {
 
     public CocktailImage(String url) {
         this.url = url;
+    }
+
+    @Override
+    public void accept(BarVisitor visitor) {
+        visitor.visitImage(this);
     }
 }

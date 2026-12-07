@@ -1,5 +1,6 @@
 package com.example.bar.model;
 
+import com.example.bar.visitor.BarVisitor;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import jakarta.persistence.Entity;
 import lombok.Getter;
@@ -24,5 +25,11 @@ public class Bar extends CompositeComponent {
     @Override
     public boolean canAccept(BarComponent child) {
         return child instanceof Menu;
+    }
+
+    @Override
+    public void accept(BarVisitor visitor) {
+        visitor.visitBar(this);
+        acceptChildren(visitor);
     }
 }

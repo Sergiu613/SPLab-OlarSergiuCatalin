@@ -1,5 +1,6 @@
 package com.example.bar.model;
 
+import com.example.bar.visitor.BarVisitor;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,4 +31,10 @@ public abstract class CompositeComponent extends BarComponent {
     }
 
     public abstract boolean canAccept(BarComponent child);
+
+    protected void acceptChildren(BarVisitor visitor) {
+        for (BarComponent child : children) {
+            child.accept(visitor);
+        }
+    }
 }

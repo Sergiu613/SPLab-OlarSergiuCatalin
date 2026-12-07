@@ -1,5 +1,6 @@
 package com.example.bar.model;
 
+import com.example.bar.visitor.BarVisitor;
 import jakarta.persistence.Entity;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,5 +22,10 @@ public class Ingredient extends BarComponent {
         this.volumeMl = volumeMl;
         this.alcoholPercent = alcoholPercent;
         this.costPerLiter = costPerLiter;
+    }
+
+    @Override
+    public void accept(BarVisitor visitor) {
+        visitor.visitIngredient(this);
     }
 }

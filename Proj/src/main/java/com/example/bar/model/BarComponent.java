@@ -1,5 +1,6 @@
 package com.example.bar.model;
 
+import com.example.bar.visitor.BarVisitor;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
@@ -34,4 +35,6 @@ public abstract class BarComponent {
     @ManyToOne
     @JoinColumn(name = "parent_id")
     private CompositeComponent parent;
+
+    public abstract void accept(BarVisitor visitor);
 }
