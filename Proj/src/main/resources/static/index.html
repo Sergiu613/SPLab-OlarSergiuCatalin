@@ -2,10 +2,341 @@
 <html lang="ro">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Distilerie</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: system-ui, Segoe UI, Arial, sans-serif; background: #f6f4f1; color: #2b2622; }
+        header { padding: 16px 24px; background: #3b2f2a; color: #fff; display: flex; align-items: center; justify-content: space-between; }
+        header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+        main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.2fr); gap: 20px; padding: 20px 24px; }
+        section { background: #fff; border: 1px solid #e3ddd6; border-radius: 8px; padding: 16px; }
+        section h2 { margin: 0 0 12px; font-size: 16px; }
+        button { font: inherit; font-size: 13px; border: 1px solid #c9bfb5; background: #fff; border-radius: 5px; padding: 3px 8px; cursor: pointer; }
+        button:hover { background: #f1ece6; }
+        button.primary { background: #8a4b2a; border-color: #8a4b2a; color: #fff; }
+        button.primary:hover { background: #733d21; }
+        button.danger { color: #a3322a; }
+        details { margin-left: 14px; }
+        details > summary { cursor: pointer; padding: 3px 0; list-style: none; }
+        details > summary::-webkit-details-marker { display: none; }
+        details > summary::before { content: "▸ "; color: #8a7d72; }
+        details[open] > summary::before { content: "▾ "; }
+        .children { margin-left: 4px; border-left: 1px dashed #d8d0c7; padding-left: 6px; }
+        .leaf { margin-left: 28px; padding: 3px 0; }
+        .row { display: inline-flex; gap: 6px; align-items: center; }
+        .actions { display: inline-flex; gap: 4px; margin-left: 8px; }
+        .badge { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #efe8e1; color: #6b5d52; text-transform: uppercase; }
+        .badge.bar { background: #3b2f2a; color: #fff; }
+        .badge.menu { background: #d9c3a5; color: #3b2f2a; }
+        .badge.cocktail { background: #8a4b2a; color: #fff; }
+        .muted { color: #8a7d72; font-size: 13px; }
+        .selected > summary .name { text-decoration: underline; }
+        form { display: grid; gap: 8px; }
+        label { display: grid; gap: 3px; font-size: 13px; }
+        input, select { font: inherit; padding: 6px 8px; border: 1px solid #c9bfb5; border-radius: 5px; }
+        #message { min-height: 22px; margin-bottom: 8px; font-size: 14px; }
+        #message.error { color: #a3322a; }
+        #message.ok { color: #2f7a3a; }
+        .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+        .card { background: #faf7f3; border: 1px solid #ece5dd; border-radius: 6px; padding: 8px; }
+        .card .value { font-size: 18px; font-weight: 600; }
+        .card .label { font-size: 12px; color: #8a7d72; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { text-align: right; padding: 5px 6px; border-bottom: 1px solid #eee7df; }
+        th:first-child, td:first-child { text-align: left; }
+        th { color: #6b5d52; font-weight: 600; }
+        .summary-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .image-box { margin-top: 12px; }
+        .image-box img { max-width: 200px; border-radius: 6px; border: 1px solid #ece5dd; }
+        .right { display: grid; gap: 20px; align-content: start; }
+    </style>
 </head>
 <body>
+<header>
     <h1>Distilerie - manager de bar si cocktailuri</h1>
-    <p>Aplicatia ruleaza. Interfata vine in branch-ul proj-ui.</p>
+    <button class="primary" id="new-bar">+ Bar nou</button>
+</header>
+<main>
+    <section>
+        <h2>Baruri</h2>
+        <div id="message"></div>
+        <div id="tree"></div>
+    </section>
+    <div class="right">
+        <section id="form-section" hidden>
+            <h2 id="form-title"></h2>
+            <form id="add-form"></form>
+        </section>
+        <section>
+            <div class="summary-head">
+                <h2 id="summary-title">Summary</h2>
+                <label class="row">Pret
+                    <select id="pricing"></select>
+                </label>
+            </div>
+            <div id="summary"><p class="muted">Apasa „Summary” pe un bar, meniu sau cocktail.</p></div>
+        </section>
+    </div>
+</main>
+<script>
+    const CHILD_TYPES = {
+        bar: ["menu"],
+        menu: ["cocktail"],
+        cocktail: ["ingredient", "step", "image"]
+    };
+    const TYPE_LABELS = {
+        bar: "Bar", menu: "Meniu", cocktail: "Cocktail",
+        ingredient: "Ingredient", step: "Pas", image: "Poza"
+    };
+    const FIELDS = {
+        bar: [["name", "Nume", "text"], ["address", "Adresa", "text", true]],
+        menu: [["name", "Nume", "text"]],
+        cocktail: [["name", "Nume", "text"], ["sellingPrice", "Pret de vanzare (lei)", "number"]],
+        ingredient: [["name", "Nume", "text"], ["volumeMl", "Cantitate (ml)", "number"],
+            ["alcoholPercent", "Alcool (%)", "number"], ["costPerLiter", "Cost (lei / litru)", "number"]],
+        step: [["description", "Descriere", "text"], ["durationSeconds", "Durata (secunde)", "number"]],
+        image: [["url", "Url (ex: /images/mojito.svg)", "text"]]
+    };
+    const NUMBER_FIELDS = new Set(Object.values(FIELDS).flat().filter(f => f[2] === "number").map(f => f[0]));
+
+    const openNodes = new Set();
+    let selectedId = null;
+
+    function el(tag, props = {}, ...children) {
+        const node = document.createElement(tag);
+        Object.entries(props).forEach(([key, value]) => {
+            if (key === "class") node.className = value;
+            else if (key.startsWith("on")) node.addEventListener(key.substring(2), value);
+            else node.setAttribute(key, value);
+        });
+        children.flat().forEach(child => {
+            if (child === null || child === undefined) return;
+            node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+        });
+        return node;
+    }
+
+    async function request(method, path, body) {
+        const response = await fetch("/api" + path, {
+            method,
+            headers: body ? { "Content-Type": "application/json" } : {},
+            body: body ? JSON.stringify(body) : undefined
+        });
+        if (!response.ok) {
+            let message = "Eroare " + response.status;
+            try { message = (await response.json()).error || message; } catch (e) { }
+            throw new Error(message);
+        }
+        return response.status === 204 ? null : response.json();
+    }
+
+    function showMessage(text, kind) {
+        const box = document.getElementById("message");
+        box.textContent = text;
+        box.className = kind || "";
+    }
+
+    function nodeLabel(node) {
+        switch (node.type) {
+            case "bar": return [el("span", { class: "name" }, node.name), node.address ? el("span", { class: "muted" }, " · " + node.address) : null];
+            case "menu": return [el("span", { class: "name" }, node.name)];
+            case "cocktail": return [el("span", { class: "name" }, node.name), el("span", { class: "muted" }, " · " + node.sellingPrice + " lei")];
+            case "ingredient": return [node.name, el("span", { class: "muted" }, ` · ${node.volumeMl} ml, ${node.alcoholPercent}% alcool, ${node.costPerLiter} lei/L`)];
+            case "step": return [node.description, el("span", { class: "muted" }, ` · ${node.durationSeconds} s`)];
+            case "image": return [el("span", { class: "muted" }, node.url)];
+            default: return [node.type];
+        }
+    }
+
+    function renderNode(node) {
+        const deleteButton = el("button", { class: "danger", title: "Sterge", onclick: e => { e.preventDefault(); deleteNode(node); } }, "✕");
+        const badge = el("span", { class: "badge " + node.type }, TYPE_LABELS[node.type]);
+
+        if (!CHILD_TYPES[node.type]) {
+            return el("div", { class: "leaf" },
+                el("span", { class: "row" }, badge, ...nodeLabel(node)),
+                el("span", { class: "actions" }, deleteButton));
+        }
+
+        const details = el("details");
+        if (openNodes.has(node.id)) details.open = true;
+        if (node.id === selectedId) details.classList.add("selected");
+        details.addEventListener("toggle", () => details.open ? openNodes.add(node.id) : openNodes.delete(node.id));
+
+        const actions = el("span", { class: "actions" },
+            el("button", { title: "Adauga", onclick: e => { e.preventDefault(); showAddForm(node); } }, "+"),
+            el("button", { onclick: e => { e.preventDefault(); selectForSummary(node); } }, "Summary"),
+            deleteButton);
+
+        details.append(
+            el("summary", {}, el("span", { class: "row" }, badge, ...nodeLabel(node)), actions),
+            el("div", { class: "children" },
+                node.children.length ? node.children.map(renderNode) : el("div", { class: "leaf muted" }, "gol"))
+        );
+        return details;
+    }
+
+    async function loadTree(openMenus = false) {
+        const bars = await request("GET", "/bars");
+        if (openMenus) {
+            bars.forEach(bar => {
+                openNodes.add(bar.id);
+                bar.children.forEach(menu => openNodes.add(menu.id));
+            });
+        }
+        const tree = document.getElementById("tree");
+        tree.replaceChildren(...(bars.length
+            ? bars.map(renderNode)
+            : [el("p", { class: "muted" }, "Niciun bar. Apasa „+ Bar nou”.")]));
+    }
+
+    function showAddForm(parent) {
+        const types = parent ? CHILD_TYPES[parent.type] : ["bar"];
+        const section = document.getElementById("form-section");
+        const form = document.getElementById("add-form");
+        document.getElementById("form-title").textContent = parent
+            ? `Adauga in ${TYPE_LABELS[parent.type].toLowerCase()} „${parent.name}”`
+            : "Bar nou";
+        section.hidden = false;
+
+        const typeSelect = el("select", { name: "type" }, types.map(t => el("option", { value: t }, TYPE_LABELS[t])));
+        const fieldsBox = el("div", { style: "display:grid;gap:8px" });
+
+        function renderFields() {
+            fieldsBox.replaceChildren(...FIELDS[typeSelect.value].map(([name, label, type, optional]) => {
+                const input = el("input", { name, type, step: "any" });
+                input.required = !optional;
+                return el("label", {}, label, input);
+            }));
+        }
+        typeSelect.addEventListener("change", renderFields);
+        renderFields();
+
+        const typeLabel = el("label", {}, "Tip", typeSelect);
+        typeLabel.hidden = types.length === 1;
+        form.replaceChildren(
+            typeLabel,
+            fieldsBox,
+            el("div", { class: "row" },
+                el("button", { class: "primary", type: "submit" }, "Adauga"),
+                el("button", { type: "button", onclick: () => section.hidden = true }, "Renunta"))
+        );
+
+        form.onsubmit = async e => {
+            e.preventDefault();
+            const data = {};
+            new FormData(form).forEach((value, key) => {
+                if (value === "") return;
+                data[key] = NUMBER_FIELDS.has(key) ? Number(value) : value;
+            });
+            try {
+                if (parent) {
+                    await request("POST", `/nodes/${parent.id}/children`, data);
+                    openNodes.add(parent.id);
+                } else {
+                    await request("POST", "/bars", data);
+                }
+                showMessage(`${TYPE_LABELS[data.type]} adaugat.`, "ok");
+                section.hidden = true;
+                await loadTree();
+                await loadSummary();
+            } catch (err) {
+                showMessage(err.message, "error");
+            }
+        };
+    }
+
+    async function deleteNode(node) {
+        const name = node.name || node.description || node.url || "";
+        if (!confirm(`Stergi ${TYPE_LABELS[node.type].toLowerCase()} „${name}” si tot ce contine?`)) return;
+        try {
+            await request("DELETE", `/nodes/${node.id}`);
+            showMessage(`${TYPE_LABELS[node.type]} sters.`, "ok");
+            openNodes.delete(node.id);
+            await loadTree();
+            await loadSummary();
+        } catch (err) {
+            showMessage(err.message, "error");
+        }
+    }
+
+    async function selectForSummary(node) {
+        selectedId = node.id;
+        openNodes.add(node.id);
+        await loadTree();
+        await loadSummary();
+    }
+
+    function card(label, value) {
+        return el("div", { class: "card" }, el("div", { class: "value" }, value), el("div", { class: "label" }, label));
+    }
+
+    async function loadSummary() {
+        if (!selectedId) return;
+        const pricing = document.getElementById("pricing").value;
+        const box = document.getElementById("summary");
+        try {
+            const s = await request("GET", `/nodes/${selectedId}/summary?pricing=${encodeURIComponent(pricing)}`);
+            document.getElementById("summary-title").textContent = `Summary: ${s.name}`;
+            const c = s.counts, t = s.totals;
+            const content = [
+                el("p", { class: "muted" }, `${TYPE_LABELS[s.type]} · ${c.menus} meniuri · ${c.cocktails} cocktailuri · ${c.ingredients} ingrediente · ${c.steps} pasi · ${c.images} poze`),
+                el("div", { class: "cards" },
+                    card("Cost ingrediente", t.cost.toFixed(2) + " lei"),
+                    card("Incasari (cate unul din fiecare)", t.revenue.toFixed(2) + " lei"),
+                    card("Profit", t.profit.toFixed(2) + " lei"),
+                    card("Marja medie", t.averageMarginPercent.toFixed(1) + " %"),
+                    card("Alcool mediu", t.averageAlcoholPercent.toFixed(1) + " %"),
+                    card("Timp total preparare", t.prepTimeSeconds + " s")),
+                s.cocktails.length ? el("table", {},
+                    el("thead", {}, el("tr", {}, ["Cocktail", "Volum", "Alcool", "Cost", "Pret meniu", "Pret aplicat", "Profit", "Marja", "Timp"].map(h => el("th", {}, h)))),
+                    el("tbody", {}, s.cocktails.map(x => el("tr", {},
+                        el("td", {}, x.name),
+                        el("td", {}, x.volumeMl + " ml"),
+                        el("td", {}, x.alcoholPercent.toFixed(1) + " %"),
+                        el("td", {}, x.cost.toFixed(2)),
+                        el("td", {}, x.listPrice.toFixed(2)),
+                        el("td", {}, x.price.toFixed(2)),
+                        el("td", {}, x.profit.toFixed(2)),
+                        el("td", {}, x.marginPercent.toFixed(1) + " %"),
+                        el("td", {}, x.prepTimeSeconds + " s"))))
+                ) : el("p", { class: "muted" }, "Niciun cocktail.")
+            ];
+            if (s.type === "cocktail") {
+                const cocktail = await request("GET", `/nodes/${selectedId}`);
+                const image = cocktail.children.find(ch => ch.type === "image");
+                if (image) {
+                    const img = el("img", { src: `/api/images/${image.id}`, alt: cocktail.name });
+                    img.addEventListener("error", () => img.replaceWith(el("p", { class: "muted" }, "Poza nu a putut fi incarcata.")));
+                    content.push(el("div", { class: "image-box" }, img));
+                }
+            }
+            box.replaceChildren(...content);
+        } catch (err) {
+            selectedId = null;
+            document.getElementById("summary-title").textContent = "Summary";
+            box.replaceChildren(el("p", { class: "muted" }, err.message));
+        }
+    }
+
+    async function loadPricing() {
+        const strategies = await request("GET", "/pricing");
+        const select = document.getElementById("pricing");
+        select.replaceChildren(...strategies.map(s => el("option", { value: s.key, title: s.description }, s.key)));
+        select.addEventListener("change", () => loadSummary());
+    }
+
+    document.getElementById("new-bar").addEventListener("click", () => showAddForm(null));
+
+    (async () => {
+        try {
+            await loadPricing();
+            await loadTree(true);
+        } catch (err) {
+            showMessage("Serverul nu raspunde: " + err.message, "error");
+        }
+    })();
+</script>
 </body>
 </html>
